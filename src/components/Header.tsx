@@ -58,7 +58,7 @@ export function Header({
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-gradient-to-br from-sky-400/30 via-indigo-500/30 to-purple-500/30 shadow-inner transition-transform duration-200 group-hover:scale-105">
             {!logoFailed ? (
               <img
-                src="/logo.jpg"
+                src={`${import.meta.env.BASE_URL}logo.jpg`}
                 alt="LocalForge Logo"
                 onError={() => setLogoFailed(true)}
                 className="h-full w-full object-cover"

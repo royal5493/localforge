@@ -10,7 +10,8 @@
 
 *Merge, split, rotate, watermark, compress & redact PDFs, batch-optimize images, edit CSV/Excel/JSON/YAML/Markdown/DOCX, trim/extract/re-encode video & audio, chain visual Recipes, run on-device WASM OCR & background removal, and extend with Open Plugins — completely offline, directly in your browser's RAM.*
 
-[![Version 0.3.0](https://img.shields.io/badge/Version-0.3.0-38bdf8?style=for-the-badge)](#features)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-22c55e?style=for-the-badge&logo=vercel&logoColor=white)](https://royal5493.github.io/localforge/)
+[![Version 0.3.1](https://img.shields.io/badge/Version-0.3.1-38bdf8?style=for-the-badge)](#features)
 [![Zero Upload](https://img.shields.io/badge/Uploads-0%20Bytes-10b981?style=for-the-badge&logo=shield&logoColor=white)](#architecture)
 [![100% Client-Side](https://img.shields.io/badge/Processing-100%25%20Local-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white)](#architecture)
 [![Offline PWA](https://img.shields.io/badge/PWA-Works%20Offline-8b5cf6?style=for-the-badge&logo=pwa&logoColor=white)](#pwa--offline-mode)
