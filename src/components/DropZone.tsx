@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
 import {
   ArrowRight,
+  BrainCircuit,
   FileSpreadsheet,
   FileText,
   Film,
   Image as ImageIcon,
   Lock,
+  Puzzle,
   Sparkles,
   UploadCloud,
+  Workflow,
   Zap,
 } from 'lucide-react';
 import type { StudioMode } from '../types/studio';
@@ -39,15 +42,15 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
+    <section className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       {/* Hero Copy */}
       <div className="mb-8 text-center">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1 text-xs font-medium text-sky-200 backdrop-blur-xl">
           <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-          <span>Zero-Upload Browser Studio &middot; Phase 2 (v0.2.0)</span>
+          <span>Zero-Upload Browser Studio &middot; Phase 3 (v0.3.0)</span>
         </div>
         <h1 className="bg-gradient-to-b from-white via-slate-100 to-slate-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
-          Private File, Docs &amp; Media Studio.
+          Private Files, Pipelines &amp; Local AI.
           <br />
           <span className="bg-gradient-to-r from-sky-300 via-indigo-300 to-purple-300 bg-clip-text text-transparent">
             Nothing Leaves Your Device.
@@ -55,8 +58,8 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
           Drop any PDF, image, spreadsheet, JSON/YAML/Markdown, Word doc, video,
-          or audio file below to auto-launch the matching studio &mdash; 100%
-          locally in RAM.
+          audio, or SVG below to auto-launch the matching studio &mdash; or jump
+          into visual Pipelines, Local AI OCR, and Community Plugins.
         </p>
       </div>
 
@@ -87,7 +90,7 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
           ref={inputRef}
           type="file"
           multiple
-          accept=".pdf,application/pdf,image/*,.csv,.xlsx,.xls,.json,.yaml,.yml,.md,.markdown,.docx,video/*,audio/*,.mp4,.webm,.mov,.mp3,.wav,.ogg"
+          accept=".pdf,application/pdf,image/*,.svg,.csv,.xlsx,.xls,.json,.yaml,.yml,.md,.markdown,.docx,video/*,audio/*,.mp4,.webm,.mov,.mp3,.wav,.ogg"
           onChange={handleChange}
           className="hidden"
         />
@@ -108,7 +111,8 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
             .csv .xlsx .json .yaml .md .docx
           </span>{' '}
           &middot;{' '}
-          <span className="text-amber-300">.mp4 .webm .mov .mp3 .wav .ogg</span>
+          <span className="text-amber-300">.mp4 .webm .mov .mp3 .wav</span>{' '}
+          &middot; <span className="text-indigo-300">.svg</span>
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
@@ -127,8 +131,128 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
         </div>
       </div>
 
-      {/* 4 Studio Quick-Launch Cards */}
-      <div className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+      {/* Phase 3 Featured Workspaces */}
+      <div className="mt-8 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => onSelectMode('recipes')}
+          className="glass-card group flex flex-col justify-between rounded-2xl p-5 text-left"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-500/15 text-cyan-300">
+                <Workflow className="h-5 w-5" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                  NEW v0.3
+                </span>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-cyan-300" />
+              </div>
+            </div>
+            <h3 className="mt-3.5 text-base font-semibold text-white">
+              Visual Pipelines (&ldquo;Recipes&rdquo;)
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Chain image &amp; PDF steps, run 4 built-in presets, save custom
+              recipes to localStorage, and export/import .json workflows.
+            </p>
+          </div>
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
+            {['Visual Steps', '4 Presets', 'JSON Export', 'Batch ZIP'].map(
+              (tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
+                >
+                  {tag}
+                </span>
+              )
+            )}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectMode('ai')}
+          className="glass-card group flex flex-col justify-between rounded-2xl p-5 text-left"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-fuchsia-400/25 bg-fuchsia-500/15 text-fuchsia-300">
+                <BrainCircuit className="h-5 w-5" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                  NEW v0.3
+                </span>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-fuchsia-300" />
+              </div>
+            </div>
+            <h3 className="mt-3.5 text-base font-semibold text-white">
+              Browser Local AI Studio
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              In-browser Tesseract WASM OCR for images &amp; PDFs plus an
+              instant offline Canvas Smart Background Remover with feathering.
+            </p>
+          </div>
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
+            {['WASM OCR', 'PDF → Text', 'BG Remover', '0 API Calls'].map(
+              (tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
+                >
+                  {tag}
+                </span>
+              )
+            )}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectMode('plugins')}
+          className="glass-card group flex flex-col justify-between rounded-2xl p-5 text-left"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-500/15 text-indigo-300">
+                <Puzzle className="h-5 w-5" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
+                  NEW v0.3
+                </span>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-300" />
+              </div>
+            </div>
+            <h3 className="mt-3.5 text-base font-semibold text-white">
+              Open Plugin Studio
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Extensible TypeScript Plugin SDK shipping with SVG Optimizer, Web
+              Crypto File Hash/Base64 Inspector, and Offline QR Generator.
+            </p>
+          </div>
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
+            {['SVG Optimizer', 'SHA-256 / Base64', 'Offline QR', 'SDK'].map(
+              (tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
+                >
+                  {tag}
+                </span>
+              )
+            )}
+          </div>
+        </button>
+      </div>
+
+      {/* Core 4 Studios */}
+      <div className="mt-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => onSelectMode('pdf')}

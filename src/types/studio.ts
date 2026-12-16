@@ -1,4 +1,12 @@
-export type StudioMode = 'home' | 'pdf' | 'image' | 'docs' | 'media';
+export type StudioMode =
+  | 'home'
+  | 'pdf'
+  | 'image'
+  | 'docs'
+  | 'media'
+  | 'recipes'
+  | 'ai'
+  | 'plugins';
 
 export type PdfTool =
   | 'merge'

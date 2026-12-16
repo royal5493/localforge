@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { AiStudio } from './components/AiStudio';
 import { DocsStudio } from './components/DocsStudio';
 import { DropZone } from './components/DropZone';
 import { Header } from './components/Header';
 import { ImageStudio } from './components/ImageStudio';
 import { MediaStudio } from './components/MediaStudio';
 import { PdfStudio } from './components/PdfStudio';
+import { PipelineStudio } from './components/PipelineStudio';
+import { PluginStudio } from './components/PluginStudio';
 import type {
   ImageItem,
   MediaFileItem,
@@ -29,6 +32,7 @@ export function App() {
   const [imgToPdfFiles, setImgToPdfFiles] = useState<File[]>([]);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [pendingDocFiles, setPendingDocFiles] = useState<File[]>([]);
+  const [pendingPluginFiles, setPendingPluginFiles] = useState<File[]>([]);
   const [mediaItem, setMediaItem] = useState<MediaFileItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -40,8 +44,13 @@ export function App() {
   };
 
   const handleUniversalDrop = async (files: File[]) => {
+    const svgs = files.filter(
+      (f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg')
+    );
     const pdfs = files.filter(isPdfFile);
-    const imgs = files.filter(isImageFile);
+    const imgs = files.filter(
+      (f) => isImageFile(f) && !svgs.includes(f)
+    );
     const docs = files.filter(isDocsFile);
     const media = files.filter(isMediaFile);
 
@@ -49,21 +58,28 @@ export function App() {
       pdfs.length === 0 &&
       imgs.length === 0 &&
       docs.length === 0 &&
-      media.length === 0
+      media.length === 0 &&
+      svgs.length === 0
     ) {
-      showToast(
-        'Unsupported file type. Drop PDF, Image, CSV/XLSX/JSON/YAML/MD/DOCX, or Video/Audio files.'
-      );
+      // Route unknown files to Plugin Studio (File Hash & Base64 Inspector accepts any file)
+      setPendingPluginFiles(files);
+      setMode('plugins');
+      showToast('Opened dropped file in Plugin Studio (File Hash & Base64 Inspector).');
       return;
     }
 
     let nextMode: StudioMode | null = null;
 
+    if (svgs.length > 0) {
+      setPendingPluginFiles(svgs);
+      nextMode = 'plugins';
+    }
+
     if (pdfs.length > 0) {
       try {
         const parsed = await Promise.all(pdfs.map(inspectPdfFile));
         setPdfFiles((prev) => [...prev, ...parsed]);
-        nextMode = 'pdf';
+        if (!nextMode) nextMode = 'pdf';
       } catch (err) {
         showToast(
           err instanceof Error ? err.message : 'Failed to parse PDF file.'
@@ -176,11 +192,22 @@ export function App() {
           {mode === 'media' && (
             <MediaStudio mediaItem={mediaItem} setMediaItem={setMediaItem} />
           )}
+
+          {mode === 'recipes' && <PipelineStudio />}
+
+          {mode === 'ai' && <AiStudio />}
+
+          {mode === 'plugins' && (
+            <PluginStudio
+              pendingFiles={pendingPluginFiles}
+              onConsumePendingFiles={() => setPendingPluginFiles([])}
+            />
+          )}
         </main>
 
         {/* Subtle Footer */}
         <footer className="relative z-10 border-t border-white/[0.07] py-4 text-center text-xs text-slate-500">
-          LocalForge v0.2.0 &middot; Open Source MIT &middot; Zero-Server
+          LocalForge v0.3.0 &middot; Open Source MIT &middot; Zero-Server
           Client-Side Processing
         </footer>
       </div>
