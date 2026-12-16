@@ -1,0 +1,19 @@
+{
+  "name": "LocalForge — Zero-Upload File & PDF Studio",
+  "short_name": "LocalForge",
+  "description": "100% in-browser, zero-upload PDF and Image studio. Works completely offline.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "orientation": "any",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
