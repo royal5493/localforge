@@ -14,6 +14,8 @@ export default defineConfig({
         manualChunks: {
           'pdf-lib': ['pdf-lib'],
           jszip: ['jszip'],
+          xlsx: ['xlsx'],
+          mammoth: ['mammoth'],
         },
       },
     },

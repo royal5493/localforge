@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import {
   ArrowRight,
+  FileSpreadsheet,
   FileText,
+  Film,
   Image as ImageIcon,
   Lock,
   Sparkles,
@@ -42,19 +44,19 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
       <div className="mb-8 text-center">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1 text-xs font-medium text-sky-200 backdrop-blur-xl">
           <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-          <span>Zero-Upload Browser Studio &middot; Phase 1 MVP</span>
+          <span>Zero-Upload Browser Studio &middot; Phase 2 (v0.2.0)</span>
         </div>
         <h1 className="bg-gradient-to-b from-white via-slate-100 to-slate-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
-          Private File &amp; PDF Studio.
+          Private File, Docs &amp; Media Studio.
           <br />
           <span className="bg-gradient-to-r from-sky-300 via-indigo-300 to-purple-300 bg-clip-text text-transparent">
             Nothing Leaves Your Device.
           </span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-          Drop any PDF or image below to auto-launch the matching studio. Merge,
-          split, rotate, watermark, compress PDFs, or batch-optimize images with
-          automatic EXIF removal &mdash; all locally in RAM.
+          Drop any PDF, image, spreadsheet, JSON/YAML/Markdown, Word doc, video,
+          or audio file below to auto-launch the matching studio &mdash; 100%
+          locally in RAM.
         </p>
       </div>
 
@@ -85,7 +87,7 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
           ref={inputRef}
           type="file"
           multiple
-          accept=".pdf,application/pdf,image/*"
+          accept=".pdf,application/pdf,image/*,.csv,.xlsx,.xls,.json,.yaml,.yml,.md,.markdown,.docx,video/*,audio/*,.mp4,.webm,.mov,.mp3,.wav,.ogg"
           onChange={handleChange}
           className="hidden"
         />
@@ -96,15 +98,17 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
 
         <h2 className="mt-5 text-xl font-semibold text-white">
           {dragging
-            ? 'Release to launch studio'
-            : 'Drop PDFs or Images anywhere here'}
+            ? 'Release to auto-launch studio'
+            : 'Drop any supported file anywhere here'}
         </h2>
         <p className="mt-2 text-sm text-slate-400">
-          Auto-detects <span className="text-sky-300">.pdf</span>,{' '}
-          <span className="text-purple-300">.png</span>,{' '}
-          <span className="text-purple-300">.jpg</span>,{' '}
-          <span className="text-purple-300">.webp</span> &mdash; or click to
-          browse local files
+          Auto-routes <span className="text-sky-300">.pdf</span> &middot;{' '}
+          <span className="text-purple-300">.png .jpg .webp</span> &middot;{' '}
+          <span className="text-emerald-300">
+            .csv .xlsx .json .yaml .md .docx
+          </span>{' '}
+          &middot;{' '}
+          <span className="text-amber-300">.mp4 .webm .mov .mp3 .wav .ogg</span>
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
@@ -114,7 +118,7 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1">
             <Zap className="h-3 w-3 text-amber-300" />
-            Instant Processing
+            Instant Local Engine
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1">
             <Sparkles className="h-3 w-3 text-sky-300" />
@@ -123,7 +127,7 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
         </div>
       </div>
 
-      {/* Quick Studio Cards */}
+      {/* 4 Studio Quick-Launch Cards */}
       <div className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <button
           type="button"
@@ -141,22 +145,27 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
               PDF Studio
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-              Merge &amp; reorder PDFs, extract page ranges, rotate &amp; delete
-              pages, apply watermarks/stamps, compress streams, and convert
-              images to PDF.
+              Merge, split, rotate &amp; delete pages, watermark, compress,
+              convert images to PDF, and permanently redact sensitive areas at
+              pixel level.
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {['Merge', 'Split', 'Rotate', 'Watermark', 'Compress', 'Img → PDF'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
-                >
-                  {tag}
-                </span>
-              )
-            )}
+            {[
+              'Merge',
+              'Split',
+              'Rotate',
+              'Watermark',
+              'Compress',
+              'Pixel Redact',
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
         </button>
 
@@ -182,16 +191,96 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {['PNG / JPG / WebP', 'Resize', 'Quality %', 'Strip EXIF', 'Batch ZIP'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
-                >
-                  {tag}
-                </span>
-              )
-            )}
+            {[
+              'PNG / JPG / WebP',
+              'Resize',
+              'Quality %',
+              'Strip EXIF',
+              'Batch ZIP',
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectMode('docs')}
+          className="glass-card group flex flex-col justify-between rounded-2xl p-6 text-left"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/15 text-emerald-300">
+                <FileSpreadsheet className="h-5 w-5" />
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-emerald-300" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold text-white">
+              Docs &amp; Data Studio
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+              Edit CSV &amp; Excel spreadsheets inline, format &amp; convert
+              JSON ↔ YAML, preview Markdown live, and convert DOCX to HTML,
+              Markdown, or text.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {[
+              'CSV / XLSX Editor',
+              'JSON ↔ YAML',
+              'Markdown Preview',
+              'DOCX Converter',
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectMode('media')}
+          className="glass-card group flex flex-col justify-between rounded-2xl p-6 text-left"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/15 text-amber-300">
+                <Film className="h-5 w-5" />
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-300" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold text-white">
+              Video &amp; Audio Studio
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+              Trim clips, extract uncompressed 16-bit WAV audio via Web Audio,
+              capture crisp PNG/JPG frame strips, and re-encode/compress video
+              natively in-browser.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {[
+              'Trim Player',
+              'Extract .WAV',
+              'Frame Strips',
+              'Compress Video',
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
         </button>
       </div>

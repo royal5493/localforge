@@ -223,3 +223,97 @@ input[type='range'].glass-slider::-webkit-slider-thumb {
   box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55);
   cursor: pointer;
 }
+
+/* Rendered Markdown & DOCX Preview Typography */
+.prose-glass h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 0.75rem 0;
+  line-height: 1.25;
+}
+.prose-glass h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin: 1.25rem 0 0.5rem 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.prose-glass h3 {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin: 1rem 0 0.4rem 0;
+}
+.prose-glass p {
+  margin: 0.5rem 0;
+}
+.prose-glass ul,
+.prose-glass ol {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+}
+.prose-glass ul {
+  list-style-type: disc;
+}
+.prose-glass ol {
+  list-style-type: decimal;
+}
+.prose-glass li {
+  margin: 0.25rem 0;
+}
+.prose-glass blockquote {
+  border-left: 3px solid rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.08);
+  padding: 0.5rem 0.9rem;
+  margin: 0.75rem 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: #cbd5e1;
+}
+.prose-glass code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.35rem;
+  color: #7dd3fc;
+}
+.prose-glass pre {
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.prose-glass pre code {
+  background: transparent;
+  padding: 0;
+  color: #e2e8f0;
+}
+.prose-glass table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.82rem;
+}
+.prose-glass th,
+.prose-glass td {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+}
+.prose-glass th {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-weight: 600;
+}
+.prose-glass a {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+.prose-glass img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+}

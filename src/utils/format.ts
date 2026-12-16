@@ -38,6 +38,66 @@ export function isImageFile(file: File): boolean {
   return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name);
 }
 
+export function isSpreadsheetFile(file: File): boolean {
+  return /\.(csv|xlsx|xls)$/i.test(file.name);
+}
+
+export function isJsonFile(file: File): boolean {
+  return file.type === 'application/json' || /\.json$/i.test(file.name);
+}
+
+export function isYamlFile(file: File): boolean {
+  return /\.(ya?ml)$/i.test(file.name);
+}
+
+export function isMarkdownFile(file: File): boolean {
+  return /\.(md|markdown|mdx)$/i.test(file.name);
+}
+
+export function isDocxFile(file: File): boolean {
+  return (
+    file.type ===
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    /\.docx$/i.test(file.name)
+  );
+}
+
+export function isDocsFile(file: File): boolean {
+  return (
+    isSpreadsheetFile(file) ||
+    isJsonFile(file) ||
+    isYamlFile(file) ||
+    isMarkdownFile(file) ||
+    isDocxFile(file)
+  );
+}
+
+export function isVideoFile(file: File): boolean {
+  if (file.type.startsWith('video/')) return true;
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name);
+}
+
+export function isAudioFile(file: File): boolean {
+  if (file.type.startsWith('audio/')) return true;
+  return /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name);
+}
+
+export function isMediaFile(file: File): boolean {
+  return isVideoFile(file) || isAudioFile(file);
+}
+
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  const tenths = Math.floor((seconds % 1) * 10);
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
 export function stripExtension(fileName: string): string {
   return fileName.replace(/\.[^/.]+$/, '');
 }

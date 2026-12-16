@@ -1,10 +1,25 @@
 import { useState } from 'react';
+import { DocsStudio } from './components/DocsStudio';
 import { DropZone } from './components/DropZone';
 import { Header } from './components/Header';
 import { ImageStudio } from './components/ImageStudio';
+import { MediaStudio } from './components/MediaStudio';
 import { PdfStudio } from './components/PdfStudio';
-import type { ImageItem, PdfFileItem, StudioMode } from './types/studio';
-import { isImageFile, isPdfFile, uid } from './utils/format';
+import type {
+  ImageItem,
+  MediaFileItem,
+  PdfFileItem,
+  StudioMode,
+} from './types/studio';
+import {
+  isAudioFile,
+  isDocsFile,
+  isImageFile,
+  isMediaFile,
+  isPdfFile,
+  isVideoFile,
+  uid,
+} from './utils/format';
 import { loadImageMeta } from './utils/imageEngine';
 import { inspectPdfFile } from './utils/pdfEngine';
 
@@ -13,6 +28,8 @@ export function App() {
   const [pdfFiles, setPdfFiles] = useState<PdfFileItem[]>([]);
   const [imgToPdfFiles, setImgToPdfFiles] = useState<File[]>([]);
   const [images, setImages] = useState<ImageItem[]>([]);
+  const [pendingDocFiles, setPendingDocFiles] = useState<File[]>([]);
+  const [mediaItem, setMediaItem] = useState<MediaFileItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (message: string) => {
@@ -25,17 +42,28 @@ export function App() {
   const handleUniversalDrop = async (files: File[]) => {
     const pdfs = files.filter(isPdfFile);
     const imgs = files.filter(isImageFile);
+    const docs = files.filter(isDocsFile);
+    const media = files.filter(isMediaFile);
 
-    if (pdfs.length === 0 && imgs.length === 0) {
-      showToast('Unsupported file type. Drop PDF, PNG, JPEG, or WebP files.');
+    if (
+      pdfs.length === 0 &&
+      imgs.length === 0 &&
+      docs.length === 0 &&
+      media.length === 0
+    ) {
+      showToast(
+        'Unsupported file type. Drop PDF, Image, CSV/XLSX/JSON/YAML/MD/DOCX, or Video/Audio files.'
+      );
       return;
     }
+
+    let nextMode: StudioMode | null = null;
 
     if (pdfs.length > 0) {
       try {
         const parsed = await Promise.all(pdfs.map(inspectPdfFile));
         setPdfFiles((prev) => [...prev, ...parsed]);
-        setMode('pdf');
+        nextMode = 'pdf';
       } catch (err) {
         showToast(
           err instanceof Error ? err.message : 'Failed to parse PDF file.'
@@ -64,10 +92,37 @@ export function App() {
       }
       if (loaded.length > 0) {
         setImages((prev) => [...prev, ...loaded]);
-        if (pdfs.length === 0) {
-          setMode('image');
-        }
+        if (!nextMode) nextMode = 'image';
       }
+    }
+
+    if (docs.length > 0) {
+      setPendingDocFiles(docs);
+      if (!nextMode) nextMode = 'docs';
+    }
+
+    if (media.length > 0) {
+      const first = media[0];
+      if (mediaItem?.objectUrl) {
+        URL.revokeObjectURL(mediaItem.objectUrl);
+      }
+      const kind =
+        isVideoFile(first) && !isAudioFile(first) ? 'video' : 'audio';
+      setMediaItem({
+        id: uid(),
+        file: first,
+        name: first.name,
+        size: first.size,
+        mimeType:
+          first.type || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'),
+        kind,
+        objectUrl: URL.createObjectURL(first),
+      });
+      if (!nextMode) nextMode = 'media';
+    }
+
+    if (nextMode) {
+      setMode(nextMode);
     }
   };
 
@@ -87,6 +142,7 @@ export function App() {
           onModeChange={setMode}
           pdfCount={pdfFiles.length}
           imageCount={images.length}
+          hasMedia={mediaItem !== null}
         />
 
         <main className="flex-1">
@@ -109,12 +165,23 @@ export function App() {
           {mode === 'image' && (
             <ImageStudio images={images} setImages={setImages} />
           )}
+
+          {mode === 'docs' && (
+            <DocsStudio
+              pendingFiles={pendingDocFiles}
+              onConsumePendingFiles={() => setPendingDocFiles([])}
+            />
+          )}
+
+          {mode === 'media' && (
+            <MediaStudio mediaItem={mediaItem} setMediaItem={setMediaItem} />
+          )}
         </main>
 
         {/* Subtle Footer */}
         <footer className="relative z-10 border-t border-white/[0.07] py-4 text-center text-xs text-slate-500">
-          LocalForge &middot; Open Source MIT &middot; Zero-Server Client-Side
-          Processing
+          LocalForge v0.2.0 &middot; Open Source MIT &middot; Zero-Server
+          Client-Side Processing
         </footer>
       </div>
 

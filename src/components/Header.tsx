@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  FileSpreadsheet,
   FileText,
+  Film,
   Image as ImageIcon,
   Layers,
   ShieldCheck,
@@ -14,6 +16,7 @@ interface HeaderProps {
   onModeChange: (mode: StudioMode) => void;
   pdfCount: number;
   imageCount: number;
+  hasMedia: boolean;
 }
 
 export function Header({
@@ -21,6 +24,7 @@ export function Header({
   onModeChange,
   pdfCount,
   imageCount,
+  hasMedia,
 }: HeaderProps) {
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -56,18 +60,18 @@ export function Header({
                 LocalForge
               </span>
               <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-sky-300">
-                Studio
+                v0.2
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Client-Side File &amp; PDF Engine
+              Client-Side File, PDF, Docs &amp; Media Studio
             </p>
           </div>
         </button>
 
         {/* Live Privacy Pill */}
         <div
-          className="order-3 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/[0.08] px-3.5 py-1.5 text-xs font-medium text-emerald-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] sm:order-2 sm:w-auto"
+          className="order-3 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/[0.08] px-3.5 py-1.5 text-xs font-medium text-emerald-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] xl:order-2 xl:w-auto"
           title="All file processing happens strictly in your browser memory. Zero bytes ever leave your device."
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
@@ -101,24 +105,24 @@ export function Header({
           </span>
         </div>
 
-        {/* Mode Switcher */}
+        {/* 4-Studio Mode Switcher */}
         <nav
           aria-label="Studio Mode Switcher"
-          className="order-2 flex items-center gap-1 rounded-xl border border-white/12 bg-black/25 p-1 sm:order-3"
+          className="order-2 flex flex-wrap items-center gap-1 rounded-xl border border-white/12 bg-black/25 p-1 xl:order-3"
         >
           <button
             type="button"
             onClick={() => onModeChange('pdf')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
               mode === 'pdf'
                 ? 'bg-gradient-to-r from-sky-500/30 to-indigo-500/30 text-white border border-white/20 shadow-sm'
                 : 'text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent'
             }`}
           >
             <FileText className="h-3.5 w-3.5 text-sky-300" />
-            <span>PDF Studio</span>
+            <span>PDF</span>
             {pdfCount > 0 && (
-              <span className="rounded-full bg-sky-400/20 px-1.5 py-0.2 text-[10px] text-sky-200">
+              <span className="rounded-full bg-sky-400/20 px-1.5 text-[10px] text-sky-200">
                 {pdfCount}
               </span>
             )}
@@ -127,18 +131,47 @@ export function Header({
           <button
             type="button"
             onClick={() => onModeChange('image')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
               mode === 'image'
                 ? 'bg-gradient-to-r from-purple-500/30 to-fuchsia-500/30 text-white border border-white/20 shadow-sm'
                 : 'text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent'
             }`}
           >
             <ImageIcon className="h-3.5 w-3.5 text-purple-300" />
-            <span>Image Studio</span>
+            <span>Image</span>
             {imageCount > 0 && (
-              <span className="rounded-full bg-purple-400/20 px-1.5 py-0.2 text-[10px] text-purple-200">
+              <span className="rounded-full bg-purple-400/20 px-1.5 text-[10px] text-purple-200">
                 {imageCount}
               </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onModeChange('docs')}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
+              mode === 'docs'
+                ? 'bg-gradient-to-r from-emerald-500/30 to-teal-500/30 text-white border border-white/20 shadow-sm'
+                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent'
+            }`}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
+            <span>Docs &amp; Data</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onModeChange('media')}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
+              mode === 'media'
+                ? 'bg-gradient-to-r from-amber-500/30 to-rose-500/30 text-white border border-white/20 shadow-sm'
+                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent'
+            }`}
+          >
+            <Film className="h-3.5 w-3.5 text-amber-300" />
+            <span>Media</span>
+            {hasMedia && (
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
             )}
           </button>
         </nav>

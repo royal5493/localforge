@@ -3,7 +3,11 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
+  Eraser,
+  EyeOff,
   FilePlus2,
   FileText,
   GripVertical,
@@ -23,6 +27,7 @@ import type {
   PdfPageState,
   PdfResult,
   PdfTool,
+  RedactionRect,
   WatermarkOptions,
 } from '../types/studio';
 import {
@@ -31,6 +36,7 @@ import {
   isImageFile,
   isPdfFile,
   triggerDownload,
+  uid,
 } from '../utils/format';
 import {
   compressPdf,
@@ -38,6 +44,8 @@ import {
   inspectPdfFile,
   mergePdfs,
   organizePdf,
+  redactPdfPages,
+  renderPdfPageDataUrl,
   renderPdfThumbnails,
   splitPdf,
   watermarkPdf,
@@ -57,6 +65,7 @@ const TOOLS: { id: PdfTool; label: string; icon: React.ComponentType<{ className
   { id: 'organize', label: 'Rotate & Delete', icon: RotateCw },
   { id: 'watermark', label: 'Watermark / Stamp', icon: Stamp },
   { id: 'compress', label: 'Compress', icon: Minimize2 },
+  { id: 'redact', label: 'Redact', icon: EyeOff },
   { id: 'images-to-pdf', label: 'Images → PDF', icon: ImagePlus },
 ];
 
@@ -93,6 +102,24 @@ export function PdfStudio({
   // Compress state
   const [stripMetadata, setStripMetadata] = useState(true);
 
+  // Redact state
+  const [redactPageIdx, setRedactPageIdx] = useState<number>(0);
+  const [redactRects, setRedactRects] = useState<RedactionRect[]>([]);
+  const [flattenAllPages, setFlattenAllPages] = useState<boolean>(false);
+  const [redactPageImg, setRedactPageImg] = useState<{
+    img: HTMLImageElement;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [loadingRedactPage, setLoadingRedactPage] = useState<boolean>(false);
+  const [draftRect, setDraftRect] = useState<{
+    startX: number;
+    startY: number;
+    currX: number;
+    currY: number;
+  } | null>(null);
+  const redactCanvasRef = useRef<HTMLCanvasElement>(null);
+
   // Images to PDF state
   const [imgPageSize, setImgPageSize] = useState<'fit' | 'a4' | 'letter'>('a4');
   const [imgMargin, setImgMargin] = useState<number>(24);
@@ -113,12 +140,91 @@ export function PdfStudio({
 
   const activePdf = pdfFiles.find((f) => f.id === selectedPdfId) ?? pdfFiles[0];
 
-  // Auto-update split range default when active PDF changes
+  // Auto-update split range & reset redactions when active PDF changes
   useEffect(() => {
     if (activePdf) {
       setSplitRange(activePdf.pageCount > 1 ? `1-${Math.min(3, activePdf.pageCount)}` : '1');
+      setRedactPageIdx(0);
+      setRedactRects([]);
+      setDraftRect(null);
     }
   }, [activePdf?.id]);
+
+  // Render active page image for interactive Redact canvas
+  useEffect(() => {
+    if (activeTool !== 'redact' || !activePdf) return;
+    let cancelled = false;
+    setLoadingRedactPage(true);
+    setRedactPageImg(null);
+
+    renderPdfPageDataUrl(activePdf.bytes, redactPageIdx, 1.5)
+      .then(({ dataUrl, width, height }) => {
+        if (cancelled) return;
+        const img = new Image();
+        img.onload = () => {
+          if (!cancelled) {
+            setRedactPageImg({ img, width, height });
+            setLoadingRedactPage(false);
+          }
+        };
+        img.src = dataUrl;
+      })
+      .catch(() => {
+        if (!cancelled) setLoadingRedactPage(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTool, activePdf?.id, redactPageIdx]);
+
+  // Paint PDF page + saved redaction rects + active draft rect onto <canvas>
+  useEffect(() => {
+    const canvas = redactCanvasRef.current;
+    if (!canvas || !redactPageImg) return;
+    canvas.width = redactPageImg.width;
+    canvas.height = redactPageImg.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(redactPageImg.img, 0, 0, canvas.width, canvas.height);
+
+    // Draw saved redaction rectangles for this page
+    const pageRects = redactRects.filter((r) => r.pageIndex === redactPageIdx);
+    ctx.fillStyle = '#000000';
+    for (const r of pageRects) {
+      ctx.fillRect(
+        r.x * canvas.width,
+        r.y * canvas.height,
+        r.width * canvas.width,
+        r.height * canvas.height
+      );
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        r.x * canvas.width,
+        r.y * canvas.height,
+        r.width * canvas.width,
+        r.height * canvas.height
+      );
+    }
+
+    // Draw active drag preview
+    if (draftRect) {
+      const rx = Math.min(draftRect.startX, draftRect.currX) * canvas.width;
+      const ry = Math.min(draftRect.startY, draftRect.currY) * canvas.height;
+      const rw = Math.abs(draftRect.currX - draftRect.startX) * canvas.width;
+      const rh = Math.abs(draftRect.currY - draftRect.startY) * canvas.height;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+    }
+  }, [redactPageImg, redactRects, redactPageIdx, draftRect]);
 
   // Build page states & render thumbnails when in organize tool
   useEffect(() => {
@@ -235,6 +341,81 @@ export function PdfStudio({
     );
   };
 
+  const getCanvasNormalizedPoint = (
+    e: React.PointerEvent<HTMLCanvasElement>
+  ) => {
+    const canvas = redactCanvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    return { x, y };
+  };
+
+  const handleRedactPointerDown = (
+    e: React.PointerEvent<HTMLCanvasElement>
+  ) => {
+    const pt = getCanvasNormalizedPoint(e);
+    if (!pt) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDraftRect({
+      startX: pt.x,
+      startY: pt.y,
+      currX: pt.x,
+      currY: pt.y,
+    });
+  };
+
+  const handleRedactPointerMove = (
+    e: React.PointerEvent<HTMLCanvasElement>
+  ) => {
+    if (!draftRect) return;
+    const pt = getCanvasNormalizedPoint(e);
+    if (!pt) return;
+    setDraftRect((prev) =>
+      prev ? { ...prev, currX: pt.x, currY: pt.y } : null
+    );
+  };
+
+  const handleRedactPointerUp = () => {
+    if (!draftRect) return;
+    const x = Math.min(draftRect.startX, draftRect.currX);
+    const y = Math.min(draftRect.startY, draftRect.currY);
+    const width = Math.abs(draftRect.currX - draftRect.startX);
+    const height = Math.abs(draftRect.currY - draftRect.startY);
+    setDraftRect(null);
+
+    if (width >= 0.008 && height >= 0.008) {
+      setRedactRects((prev) => [
+        ...prev,
+        {
+          id: uid(),
+          pageIndex: redactPageIdx,
+          x,
+          y,
+          width,
+          height,
+        },
+      ]);
+    }
+  };
+
+  const undoLastRedactionOnPage = () => {
+    setRedactRects((prev) => {
+      const idx = [...prev]
+        .reverse()
+        .findIndex((r) => r.pageIndex === redactPageIdx);
+      if (idx === -1) return prev;
+      const realIdx = prev.length - 1 - idx;
+      return prev.filter((_, i) => i !== realIdx);
+    });
+  };
+
+  const clearRedactionsOnPage = () => {
+    setRedactRects((prev) => prev.filter((r) => r.pageIndex !== redactPageIdx));
+  };
+
   const runAction = async () => {
     setError(null);
     setResult(null);
@@ -255,6 +436,9 @@ export function PdfStudio({
       } else if (activeTool === 'compress') {
         if (!activePdf) throw new Error('Add a PDF file first.');
         res = await compressPdf(activePdf, stripMetadata);
+      } else if (activeTool === 'redact') {
+        if (!activePdf) throw new Error('Add a PDF file first.');
+        res = await redactPdfPages(activePdf, redactRects, flattenAllPages);
       } else {
         res = await imagesToPdf(imgToPdfFiles, imgPageSize, imgMargin);
       }
@@ -667,6 +851,105 @@ export function PdfStudio({
                   ))}
                 </div>
               </div>
+            ) : activeTool === 'redact' && activePdf ? (
+              /* TRUE PIXEL-LEVEL REDACTION CANVAS STAGE */
+              <div>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-white">
+                      Pixel-Level Redaction &mdash; {activePdf.name}
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Click and drag on the page to draw solid black redaction
+                      boxes. Export rasterizes pages so underlying text is
+                      permanently destroyed.
+                    </p>
+                  </div>
+
+                  {/* Page Navigator */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={redactPageIdx <= 0}
+                      onClick={() => setRedactPageIdx((p) => Math.max(0, p - 1))}
+                      className="glass-btn-secondary rounded-lg p-1.5 text-slate-200 disabled:opacity-35"
+                      title="Previous page"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span className="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1 text-xs font-medium text-slate-200">
+                      Page {redactPageIdx + 1} / {activePdf.pageCount}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={redactPageIdx >= activePdf.pageCount - 1}
+                      onClick={() =>
+                        setRedactPageIdx((p) =>
+                          Math.min(activePdf.pageCount - 1, p + 1)
+                        )
+                      }
+                      className="glass-btn-secondary rounded-lg p-1.5 text-slate-200 disabled:opacity-35"
+                      title="Next page"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Interactive Redaction Canvas */}
+                <div className="relative flex min-h-[380px] items-center justify-center overflow-auto rounded-2xl border border-white/12 bg-slate-950/75 p-3">
+                  {loadingRedactPage ? (
+                    <p className="text-xs text-slate-400">
+                      Rendering page {redactPageIdx + 1} locally…
+                    </p>
+                  ) : (
+                    <canvas
+                      ref={redactCanvasRef}
+                      onPointerDown={handleRedactPointerDown}
+                      onPointerMove={handleRedactPointerMove}
+                      onPointerUp={handleRedactPointerUp}
+                      onPointerCancel={handleRedactPointerUp}
+                      className="max-h-[560px] max-w-full cursor-crosshair touch-none rounded-lg shadow-2xl"
+                    />
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-400">
+                    Boxes on Page {redactPageIdx + 1}:{' '}
+                    <strong className="text-rose-300">
+                      {
+                        redactRects.filter((r) => r.pageIndex === redactPageIdx)
+                          .length
+                      }
+                    </strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={undoLastRedactionOnPage}
+                      disabled={
+                        !redactRects.some((r) => r.pageIndex === redactPageIdx)
+                      }
+                      className="glass-btn-secondary flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 disabled:opacity-35"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" />
+                      <span>Undo Box</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearRedactionsOnPage}
+                      disabled={
+                        !redactRects.some((r) => r.pageIndex === redactPageIdx)
+                      }
+                      className="glass-btn-secondary flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-rose-200 disabled:opacity-35"
+                    >
+                      <Eraser className="h-3.5 w-3.5" />
+                      <span>Clear Page</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : (
               /* SINGLE-PDF ACTIVE FILE SELECTOR FOR SPLIT / WATERMARK / COMPRESS */
               <div>
@@ -990,6 +1273,70 @@ export function PdfStudio({
                 </div>
               )}
 
+              {activeTool === 'redact' && (
+                <div className="space-y-3.5">
+                  <p className="text-xs leading-relaxed text-slate-400">
+                    True pixel-level redaction: redacted pages are rasterized
+                    into flat high-DPI bitmaps with solid black boxes burned in,
+                    permanently destroying underlying text and vector data.
+                  </p>
+
+                  {pdfFiles.length > 1 && (
+                    <label className="block">
+                      <span className="text-xs font-medium text-slate-300">
+                        Active PDF
+                      </span>
+                      <select
+                        value={activePdf?.id ?? ''}
+                        onChange={(e) => setSelectedPdfId(e.target.value)}
+                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2 text-xs"
+                      >
+                        {pdfFiles.map((f) => (
+                          <option key={f.id} value={f.id} className="bg-slate-900">
+                            {f.name} ({f.pageCount}p)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs text-slate-300">
+                    <div className="flex justify-between py-1">
+                      <span className="text-slate-400">Total Redaction Boxes</span>
+                      <span className="font-semibold text-rose-300">
+                        {redactRects.length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-slate-400">Pages Marked</span>
+                      <span className="font-semibold text-white">
+                        {new Set(redactRects.map((r) => r.pageIndex)).size}
+                      </span>
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-slate-200">
+                    <span>Flatten All Pages (Max Security)</span>
+                    <input
+                      type="checkbox"
+                      checked={flattenAllPages}
+                      onChange={(e) => setFlattenAllPages(e.target.checked)}
+                      className="h-4 w-4 accent-rose-400"
+                    />
+                  </label>
+
+                  {redactRects.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRedactRects([])}
+                      className="glass-btn-secondary w-full rounded-xl px-3 py-2 text-xs text-rose-300"
+                    >
+                      Clear All Redactions
+                    </button>
+                  )}
+                </div>
+              )}
+
               {activeTool === 'images-to-pdf' && (
                 <div className="space-y-3.5">
                   <div>
@@ -1058,7 +1405,9 @@ export function PdfStudio({
                             ? 'Apply Watermark'
                             : activeTool === 'compress'
                               ? 'Optimize PDF'
-                              : 'Build PDF from Images'}
+                              : activeTool === 'redact'
+                                ? 'Export Permanently Redacted PDF'
+                                : 'Build PDF from Images'}
                 </span>
               </button>
 

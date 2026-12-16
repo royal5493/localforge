@@ -3,6 +3,7 @@ import type {
   PdfFileItem,
   PdfPageState,
   PdfResult,
+  RedactionRect,
   WatermarkOptions,
 } from '../types/studio';
 import { stripExtension, uid } from './format';
@@ -423,5 +424,137 @@ export async function imagesToPdf(
     outputSize: outBytes.byteLength,
     pageCount: doc.getPageCount(),
     summary: `Combined ${files.length} image${files.length === 1 ? '' : 's'} into PDF`,
+  };
+}
+
+export async function renderPdfPageDataUrl(
+  bytes: Uint8Array,
+  pageIndex: number,
+  scale = 1.5
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url
+  ).toString();
+
+  const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
+  const pdf = await loadingTask.promise;
+  try {
+    const page = await pdf.getPage(pageIndex + 1);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable.');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    return {
+      dataUrl: canvas.toDataURL('image/png'),
+      width: canvas.width,
+      height: canvas.height,
+    };
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+export async function redactPdfPages(
+  item: PdfFileItem,
+  rects: RedactionRect[],
+  flattenAllPages = false
+): Promise<PdfResult> {
+  if (rects.length === 0) {
+    throw new Error('Draw at least one redaction rectangle on a page first.');
+  }
+
+  const rectsByPage = new Map<number, RedactionRect[]>();
+  for (const r of rects) {
+    const list = rectsByPage.get(r.pageIndex) ?? [];
+    list.push(r);
+    rectsByPage.set(r.pageIndex, list);
+  }
+
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url
+  ).toString();
+
+  const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true });
+  const outDoc = await PDFDocument.create();
+  const pdfJsDoc = await pdfjs.getDocument({ data: item.bytes.slice() }).promise;
+
+  let flattenedCount = 0;
+
+  try {
+    const totalPages = srcDoc.getPageCount();
+    for (let i = 0; i < totalPages; i++) {
+      const pageRects = rectsByPage.get(i) ?? [];
+      if (pageRects.length > 0 || flattenAllPages) {
+        flattenedCount++;
+        const srcPage = srcDoc.getPage(i);
+        const { width: ptW, height: ptH } = srcPage.getSize();
+
+        // Render page at 2x resolution so redacted page stays crisp while destroying underlying text
+        const pdfPage = await pdfJsDoc.getPage(i + 1);
+        const viewport = pdfPage.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable.');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await pdfPage.render({ canvas, canvasContext: ctx, viewport }).promise;
+
+        // Burn solid black redaction boxes directly into the rasterized pixels
+        ctx.fillStyle = '#000000';
+        for (const rect of pageRects) {
+          const rx = Math.round(rect.x * canvas.width);
+          const ry = Math.round(rect.y * canvas.height);
+          const rw = Math.round(rect.width * canvas.width);
+          const rh = Math.round(rect.height * canvas.height);
+          ctx.fillRect(rx, ry, rw, rh);
+        }
+
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob(
+            (b) =>
+              b
+                ? resolve(b)
+                : reject(new Error('Failed to rasterize redacted PDF page.')),
+            'image/png'
+          );
+        });
+        const pngBytes = new Uint8Array(await blob.arrayBuffer());
+        const embedded = await outDoc.embedPng(pngBytes);
+        const outPage = outDoc.addPage([ptW, ptH]);
+        outPage.drawImage(embedded, {
+          x: 0,
+          y: 0,
+          width: ptW,
+          height: ptH,
+        });
+      } else {
+        const [copied] = await outDoc.copyPages(srcDoc, [i]);
+        outDoc.addPage(copied);
+      }
+    }
+  } finally {
+    await pdfJsDoc.destroy();
+  }
+
+  const outBytes = await outDoc.save({ useObjectStreams: true });
+  return {
+    bytes: outBytes,
+    fileName: `${stripExtension(item.name)}-redacted.pdf`,
+    originalSize: item.size,
+    outputSize: outBytes.byteLength,
+    pageCount: outDoc.getPageCount(),
+    summary: `Permanently redacted ${rects.length} area${rects.length === 1 ? '' : 's'} across ${flattenedCount} flattened page${flattenedCount === 1 ? '' : 's'}`,
   };
 }

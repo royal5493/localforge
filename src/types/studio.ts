@@ -1,4 +1,4 @@
-export type StudioMode = 'home' | 'pdf' | 'image';
+export type StudioMode = 'home' | 'pdf' | 'image' | 'docs' | 'media';
 
 export type PdfTool =
   | 'merge'
@@ -6,7 +6,17 @@ export type PdfTool =
   | 'organize'
   | 'watermark'
   | 'compress'
+  | 'redact'
   | 'images-to-pdf';
+
+export interface RedactionRect {
+  id: string;
+  pageIndex: number; // 0-based page index
+  x: number; // normalized 0..1 relative to page width
+  y: number; // normalized 0..1 relative to page height (top-down canvas coordinates)
+  width: number; // normalized 0..1
+  height: number; // normalized 0..1
+}
 
 export interface PdfFileItem {
   id: string;
@@ -67,4 +77,42 @@ export interface ImageTransformOptions {
   width: number;
   height: number;
   lockAspectRatio: boolean;
+}
+
+export type DocsTab = 'spreadsheet' | 'code' | 'docx';
+
+export type CodeDocFormat = 'json' | 'yaml' | 'markdown';
+
+export interface SpreadsheetSheet {
+  name: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface DocFileItem {
+  id: string;
+  file: File;
+  name: string;
+  size: number;
+  kind: 'spreadsheet' | 'json' | 'yaml' | 'markdown' | 'docx';
+}
+
+export interface MediaFileItem {
+  id: string;
+  file: File;
+  name: string;
+  size: number;
+  mimeType: string;
+  kind: 'video' | 'audio';
+  objectUrl: string;
+}
+
+export interface CapturedFrame {
+  id: string;
+  timestamp: number;
+  dataUrl: string;
+  blob: Blob;
+  width: number;
+  height: number;
+  format: 'png' | 'jpg';
 }
