@@ -506,6 +506,11 @@ export function PdfStudio({
               <button
                 key={tool.id}
                 type="button"
+                title={
+                  tool.id === 'redact'
+                    ? 'Pixel-Level Redaction permanently blacks out sensitive info so nobody can copy or uncover hidden text'
+                    : undefined
+                }
                 onClick={() => {
                   setActiveTool(tool.id);
                   setError(null);

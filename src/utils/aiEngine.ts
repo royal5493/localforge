@@ -74,6 +74,9 @@ export async function runLocalOcr(
   language: string,
   onProgress: (p: OcrProgress) => void
 ): Promise<OcrResult> {
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be scanned.`);
+  }
   const startedAt = performance.now();
   let pageImages: string[] = [];
   let createdObjectUrl: string | null = null;
@@ -171,6 +174,9 @@ export async function loadImageToImageData(
   height: number;
   previewUrl: string;
 }> {
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be opened.`);
+  }
   const url = URL.createObjectURL(file);
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
@@ -195,7 +201,10 @@ export async function loadImageToImageData(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('Canvas 2D context unavailable.');
+  if (!ctx) {
+    URL.revokeObjectURL(url);
+    throw new Error('Canvas 2D context unavailable.');
+  }
   ctx.drawImage(img, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
 

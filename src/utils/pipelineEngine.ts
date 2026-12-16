@@ -287,9 +287,18 @@ export function exportRecipeJson(recipe: PipelineRecipe): string {
 }
 
 export function parseRecipeJson(rawText: string): PipelineRecipe {
-  const parsed = JSON.parse(rawText) as Record<string, unknown>;
+  if (!rawText.trim()) {
+    throw new Error('Recipe JSON is empty.');
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    throw new Error('Invalid JSON syntax in recipe file.');
+  }
   if (
     !parsed ||
+    typeof parsed !== 'object' ||
     typeof parsed.name !== 'string' ||
     (parsed.kind !== 'image' && parsed.kind !== 'pdf') ||
     !Array.isArray(parsed.steps)
@@ -299,15 +308,19 @@ export function parseRecipeJson(rawText: string): PipelineRecipe {
     );
   }
 
-  const validTypes = new Set(STEP_CATALOG.map((s) => s.type));
+  const validTypesForKind = new Set(
+    STEP_CATALOG.filter((s) => s.kind === parsed.kind).map((s) => s.type)
+  );
   const steps: PipelineStep[] = [];
   for (const rawStep of parsed.steps) {
     if (
       !rawStep ||
       typeof rawStep !== 'object' ||
-      !validTypes.has((rawStep as PipelineStep).type)
+      !validTypesForKind.has((rawStep as PipelineStep).type)
     ) {
-      throw new Error('Recipe contains an unsupported step type.');
+      throw new Error(
+        `Recipe contains an unsupported or mismatched step type for a "${parsed.kind}" pipeline.`
+      );
     }
     steps.push({
       ...(rawStep as PipelineStep),

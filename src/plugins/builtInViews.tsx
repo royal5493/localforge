@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   calcSavingsPercent,
+  copyToClipboard,
   formatBytes,
   stripExtension,
   triggerDownload,
@@ -233,9 +234,11 @@ export function SvgOptimizerView({
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(optimized);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1600);
+                const ok = await copyToClipboard(optimized);
+                if (ok) {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1600);
+                }
               }}
               className="glass-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs text-slate-200"
             >
@@ -340,9 +343,11 @@ export function FileHashBase64View({
   }, [initialFiles, onClearInitialFiles]);
 
   const copyText = async (key: string, val: string) => {
-    await navigator.clipboard.writeText(val);
-    setCopiedKey(key);
-    window.setTimeout(() => setCopiedKey(null), 1600);
+    const ok = await copyToClipboard(val);
+    if (ok) {
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1600);
+    }
   };
 
   const normalizedVerify = verifyInput.trim().toLowerCase();
@@ -399,7 +404,13 @@ export function FileHashBase64View({
             : 'Drop any file to compute Web Crypto checksums & Base64 Data URI'}
         </p>
         <p className="mt-0.5 text-xs text-slate-400">
-          Computed natively via <code>crypto.subtle.digest</code> &middot; Zero
+          <span
+            className="underline decoration-dotted underline-offset-2"
+            title="SHA-256 is a unique digital fingerprint for a file. If even one character changes, the fingerprint changes completely."
+          >
+            SHA-256 &amp; SHA-512 digital fingerprints
+          </span>{' '}
+          computed locally via <code>crypto.subtle.digest</code> &middot; Zero
           bytes leave your device
         </p>
       </div>

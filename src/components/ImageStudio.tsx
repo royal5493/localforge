@@ -45,13 +45,19 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
     lockAspectRatio: true,
   });
   const [zipping, setZipping] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addFiles = async (files: File[]) => {
+    setError(null);
     const valid = files.filter(isImageFile);
-    if (valid.length === 0) return;
+    if (valid.length === 0) {
+      setError('No supported image files found. Drop PNG, JPEG, WebP, or GIF images.');
+      return;
+    }
 
     const newItems: ImageItem[] = [];
+    const failedNames: string[] = [];
     for (const file of valid) {
       try {
         const meta = await loadImageMeta(file);
@@ -66,8 +72,14 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
           processing: true,
         });
       } catch {
-        // skip unreadable image
+        failedNames.push(file.name);
       }
+    }
+
+    if (failedNames.length > 0) {
+      setError(
+        `Could not decode ${failedNames.length} file${failedNames.length === 1 ? '' : 's'} (empty or corrupted): ${failedNames.join(', ')}`
+      );
     }
 
     if (newItems.length > 0) {
@@ -105,8 +117,12 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
               URL.revokeObjectURL(res.url);
               return;
             }
-            setImages((prev) =>
-              prev.map((img) => {
+            setImages((prev) => {
+              if (!prev.some((img) => img.id === item.id)) {
+                URL.revokeObjectURL(res.url);
+                return prev;
+              }
+              return prev.map((img) => {
                 if (img.id !== item.id) return img;
                 if (img.processedUrl) URL.revokeObjectURL(img.processedUrl);
                 return {
@@ -119,8 +135,8 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
                   processing: false,
                   error: undefined,
                 };
-              })
-            );
+              });
+            });
           } catch (err) {
             if (cancelled) return;
             setImages((prev) =>
@@ -255,9 +271,12 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+          <span
+            title="EXIF metadata is hidden info inside photos (GPS location, camera model, date taken). LocalForge automatically strips it for your privacy."
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200"
+          >
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            EXIF Metadata Auto-Stripped
+            EXIF Metadata Auto-Stripped (GPS &amp; Camera Info Removed)
           </span>
         </div>
 
@@ -293,6 +312,12 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
           )}
         </div>
       </div>
+
+      {error && (
+        <div className="mb-5 rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Image Gallery */}
@@ -426,9 +451,18 @@ export function ImageStudio({ images, setImages }: ImageStudioProps) {
                   <span className="text-xs text-slate-400">
                     {formatBytes(totalOriginal)}
                   </span>
-                  <span className="text-base font-bold text-white">
-                    {formatBytes(totalProcessed)}
-                  </span>
+                  <div className="text-right">
+                    <span className="text-base font-bold text-white">
+                      {formatBytes(totalProcessed)}
+                    </span>
+                    <span className="ml-1.5 text-[11px] text-slate-400">
+                      (
+                      {totalOriginal - totalProcessed >= 0
+                        ? `-${formatBytes(totalOriginal - totalProcessed)}`
+                        : `+${formatBytes(totalProcessed - totalOriginal)}`}
+                      )
+                    </span>
+                  </div>
                 </div>
               </div>
             )}

@@ -22,6 +22,7 @@ import type {
   SpreadsheetSheet,
 } from '../types/studio';
 import {
+  copyToClipboard,
   formatBytes,
   isDocxFile,
   isJsonFile,
@@ -129,13 +130,13 @@ export function DocsStudio({
   const activeSheet = sheets[activeSheetIdx] ?? sheets[0];
 
   const handleCopy = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyToClipboard(text);
+    if (ok) {
       setCopiedKey(key);
       window.setTimeout(() => {
         setCopiedKey((curr) => (curr === key ? null : curr));
       }, 1800);
-    } catch {
+    } else {
       setError('Clipboard access was denied by the browser.');
     }
   };

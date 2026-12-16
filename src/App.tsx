@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AiStudio } from './components/AiStudio';
 import { DocsStudio } from './components/DocsStudio';
 import { DropZone } from './components/DropZone';
@@ -20,11 +20,23 @@ import {
   isImageFile,
   isMediaFile,
   isPdfFile,
+  isSvgFile,
   isVideoFile,
   uid,
 } from './utils/format';
 import { loadImageMeta } from './utils/imageEngine';
 import { inspectPdfFile } from './utils/pdfEngine';
+
+const STUDIO_SHORTCUTS: Record<string, StudioMode> = {
+  '0': 'home',
+  '1': 'pdf',
+  '2': 'image',
+  '3': 'docs',
+  '4': 'media',
+  '5': 'recipes',
+  '6': 'ai',
+  '7': 'plugins',
+};
 
 export function App() {
   const [mode, setMode] = useState<StudioMode>('home');
@@ -36,17 +48,33 @@ export function App() {
   const [mediaItem, setMediaItem] = useState<MediaFileItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const showToast = (message: string) => {
+  const imagesRef = useRef<ImageItem[]>(images);
+  imagesRef.current = images;
+  const mediaItemRef = useRef<MediaFileItem | null>(mediaItem);
+  mediaItemRef.current = mediaItem;
+
+  // Revoke any remaining blob URLs when App unmounts
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((img) => {
+        URL.revokeObjectURL(img.originalUrl);
+        if (img.processedUrl) URL.revokeObjectURL(img.processedUrl);
+      });
+      if (mediaItemRef.current?.objectUrl) {
+        URL.revokeObjectURL(mediaItemRef.current.objectUrl);
+      }
+    };
+  }, []);
+
+  const showToast = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => {
       setToast((curr) => (curr === message ? null : curr));
     }, 3500);
-  };
+  }, []);
 
-  const handleUniversalDrop = async (files: File[]) => {
-    const svgs = files.filter(
-      (f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg')
-    );
+  const handleUniversalDrop = useCallback(async (files: File[]) => {
+    const svgs = files.filter(isSvgFile);
     const pdfs = files.filter(isPdfFile);
     const imgs = files.filter(
       (f) => isImageFile(f) && !svgs.includes(f)
@@ -89,6 +117,7 @@ export function App() {
 
     if (imgs.length > 0) {
       const loaded: ImageItem[] = [];
+      let failedCount = 0;
       for (const file of imgs) {
         try {
           const meta = await loadImageMeta(file);
@@ -103,12 +132,17 @@ export function App() {
             processing: true,
           });
         } catch {
-          // ignore undecodable image
+          failedCount++;
         }
       }
       if (loaded.length > 0) {
         setImages((prev) => [...prev, ...loaded]);
         if (!nextMode) nextMode = 'image';
+      }
+      if (failedCount > 0) {
+        showToast(
+          `${failedCount} image file${failedCount === 1 ? '' : 's'} could not be decoded (empty or corrupted).`
+        );
       }
     }
 
@@ -119,28 +153,122 @@ export function App() {
 
     if (media.length > 0) {
       const first = media[0];
-      if (mediaItem?.objectUrl) {
-        URL.revokeObjectURL(mediaItem.objectUrl);
+      if (first.size === 0) {
+        showToast(`"${first.name}" is empty (0 bytes) and cannot be loaded.`);
+      } else {
+        if (mediaItemRef.current?.objectUrl) {
+          URL.revokeObjectURL(mediaItemRef.current.objectUrl);
+        }
+        const kind =
+          isVideoFile(first) && !isAudioFile(first) ? 'video' : 'audio';
+        setMediaItem({
+          id: uid(),
+          file: first,
+          name: first.name,
+          size: first.size,
+          mimeType:
+            first.type || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'),
+          kind,
+          objectUrl: URL.createObjectURL(first),
+        });
+        if (!nextMode) nextMode = 'media';
       }
-      const kind =
-        isVideoFile(first) && !isAudioFile(first) ? 'video' : 'audio';
-      setMediaItem({
-        id: uid(),
-        file: first,
-        name: first.name,
-        size: first.size,
-        mimeType:
-          first.type || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'),
-        kind,
-        objectUrl: URL.createObjectURL(first),
-      });
-      if (!nextMode) nextMode = 'media';
     }
 
     if (nextMode) {
       setMode(nextMode);
     }
-  };
+  }, [showToast]);
+
+  // Power-user keyboard shortcuts: Alt+0..7 to switch studios, global Ctrl+V / Cmd+V to paste files/screenshots/text
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = STUDIO_SHORTCUTS[e.key];
+      if (target) {
+        e.preventDefault();
+        setMode(target);
+      }
+    };
+
+    const handlePaste = (e: ClipboardEvent) => {
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.isContentEditable)
+      ) {
+        return;
+      }
+
+      const items = e.clipboardData?.items;
+      if (!items || items.length === 0) return;
+
+      const pastedFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) {
+            const ext = f.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+            const named =
+              f.name && f.name !== 'image.png'
+                ? f
+                : new File([f], `pasted-${Date.now()}.${ext}`, {
+                    type: f.type || 'image/png',
+                  });
+            pastedFiles.push(named);
+          }
+        }
+      }
+
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        void handleUniversalDrop(pastedFiles);
+        showToast(
+          `Pasted ${pastedFiles.length} file${pastedFiles.length === 1 ? '' : 's'} from clipboard.`
+        );
+        return;
+      }
+
+      // If on Home screen and user pastes plain text (JSON / SVG / Markdown), route it!
+      const text = e.clipboardData?.getData('text/plain')?.trim();
+      if (text && mode === 'home') {
+        if (text.startsWith('<svg') || text.includes('<svg ')) {
+          e.preventDefault();
+          const svgFile = new File([text], 'pasted.svg', {
+            type: 'image/svg+xml',
+          });
+          void handleUniversalDrop([svgFile]);
+          showToast('Pasted SVG markup into Plugin Studio.');
+        } else if (
+          (text.startsWith('{') && text.endsWith('}')) ||
+          (text.startsWith('[') && text.endsWith(']'))
+        ) {
+          e.preventDefault();
+          const jsonFile = new File([text], 'pasted.json', {
+            type: 'application/json',
+          });
+          void handleUniversalDrop([jsonFile]);
+          showToast('Pasted JSON into Docs & Data Studio.');
+        } else if (text.length > 0) {
+          e.preventDefault();
+          const mdFile = new File([text], 'pasted-note.md', {
+            type: 'text/markdown',
+          });
+          void handleUniversalDrop([mdFile]);
+          showToast('Pasted text into Docs & Data Studio (Markdown).');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('paste', handlePaste);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('paste', handlePaste);
+    };
+  }, [handleUniversalDrop, mode, showToast]);
 
   return (
     <div className="relative min-h-screen w-full text-slate-100">

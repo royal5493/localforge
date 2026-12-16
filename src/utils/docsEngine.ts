@@ -11,8 +11,24 @@ import type { SpreadsheetSheet } from '../types/studio';
 export async function parseSpreadsheetFile(
   file: File
 ): Promise<SpreadsheetSheet[]> {
+  if (file.size === 0) {
+    return [
+      {
+        name: 'Sheet1',
+        headers: ['Column A', 'Column B', 'Column C'],
+        rows: [['', '', '']],
+      },
+    ];
+  }
   const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
+  let workbook: XLSX.WorkBook;
+  try {
+    workbook = XLSX.read(buffer, { type: 'array' });
+  } catch {
+    throw new Error(
+      `"${file.name}" could not be parsed as a valid CSV or Excel spreadsheet.`
+    );
+  }
 
   const sheets: SpreadsheetSheet[] = workbook.SheetNames.map((name) => {
     const ws = workbook.Sheets[name];
@@ -128,12 +144,18 @@ export function validateAndFormatYaml(
   text: string
 ): { valid: boolean; formatted?: string; error?: string } {
   try {
+    if (!text.trim()) {
+      return { valid: true, formatted: '' };
+    }
     const parsed = yaml.load(text);
-    const formatted = yaml.dump(parsed, {
-      indent: 2,
-      lineWidth: 100,
-      noRefs: true,
-    });
+    const formatted =
+      parsed === undefined
+        ? ''
+        : yaml.dump(parsed, {
+            indent: 2,
+            lineWidth: 100,
+            noRefs: true,
+          });
     return { valid: true, formatted };
   } catch (err) {
     return {
@@ -149,15 +171,21 @@ export function convertJsonToYaml(text: string): string {
 }
 
 export function convertYamlToJson(text: string, minify = false): string {
+  if (!text.trim()) return 'null';
   const parsed = yaml.load(text);
-  return minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
+  const safeVal = parsed === undefined ? null : parsed;
+  return minify ? JSON.stringify(safeVal) : JSON.stringify(safeVal, null, 2);
 }
 
 export function sanitizeHtmlBasic(html: string): string {
   return html
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<(object|embed)[\s\S]*?>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(iframe|object|embed)[^>]*\/?>/gi, '')
+    .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
+    .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
+    .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
     .replace(/javascript:/gi, '');
 }
 
@@ -301,20 +329,29 @@ function htmlToSimpleMarkdown(html: string): string {
 export async function convertDocxFile(
   file: File
 ): Promise<DocxConversionResult> {
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be converted.`);
+  }
   const arrayBuffer = await file.arrayBuffer();
-  const [htmlRes, textRes] = await Promise.all([
-    mammoth.convertToHtml({ arrayBuffer }),
-    mammoth.extractRawText({ arrayBuffer }),
-  ]);
+  try {
+    const [htmlRes, textRes] = await Promise.all([
+      mammoth.convertToHtml({ arrayBuffer }),
+      mammoth.extractRawText({ arrayBuffer }),
+    ]);
 
-  const cleanHtml = sanitizeHtmlBasic(htmlRes.value);
-  const markdown = htmlToSimpleMarkdown(cleanHtml);
-  const warnings = htmlRes.messages.map((m) => m.message);
+    const cleanHtml = sanitizeHtmlBasic(htmlRes.value);
+    const markdown = htmlToSimpleMarkdown(cleanHtml);
+    const warnings = htmlRes.messages.map((m) => m.message);
 
-  return {
-    html: cleanHtml,
-    markdown,
-    plainText: textRes.value.trim(),
-    warnings,
-  };
+    return {
+      html: cleanHtml,
+      markdown,
+      plainText: textRes.value.trim(),
+      warnings,
+    };
+  } catch {
+    throw new Error(
+      `"${file.name}" appears to be corrupted or is not a valid Word (.docx) file.`
+    );
+  }
 }

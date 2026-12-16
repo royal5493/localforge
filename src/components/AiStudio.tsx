@@ -22,7 +22,12 @@ import {
   type OcrProgress,
   type OcrResult,
 } from '../utils/aiEngine';
-import { formatBytes, stripExtension, triggerDownload } from '../utils/format';
+import {
+  copyToClipboard,
+  formatBytes,
+  stripExtension,
+  triggerDownload,
+} from '../utils/format';
 
 type AiTab = 'ocr' | 'bg-remove';
 
@@ -150,9 +155,13 @@ export function AiStudio() {
 
   const handleCopyOcr = async () => {
     if (!ocrText) return;
-    await navigator.clipboard.writeText(ocrText);
-    setCopiedOcr(true);
-    window.setTimeout(() => setCopiedOcr(false), 1800);
+    const ok = await copyToClipboard(ocrText);
+    if (ok) {
+      setCopiedOcr(true);
+      window.setTimeout(() => setCopiedOcr(false), 1800);
+    } else {
+      setOcrError('Clipboard access was denied by the browser.');
+    }
   };
 
   const handleDownloadOcr = (ext: 'txt' | 'md') => {
@@ -208,8 +217,14 @@ export function AiStudio() {
             On-Device OCR &amp; Smart Background Remover
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Extract text via local Tesseract WASM or cut out backgrounds
-            instantly on HTML5 Canvas &mdash; zero bytes uploaded.
+            <span
+              className="underline decoration-dotted underline-offset-2"
+              title="OCR (Optical Character Recognition) reads text inside images and scanned PDFs so you can copy and edit it."
+            >
+              Read text from photos &amp; scanned PDFs (OCR)
+            </span>{' '}
+            or cut out image backgrounds instantly on your computer &mdash; zero
+            bytes uploaded.
           </p>
         </div>
 

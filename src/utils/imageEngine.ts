@@ -9,10 +9,18 @@ import { extensionForMime, stripExtension } from './format';
 export async function loadImageMeta(
   file: File
 ): Promise<{ width: number; height: number; url: string }> {
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be loaded.`);
+  }
   const url = URL.createObjectURL(file);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
+      if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+        URL.revokeObjectURL(url);
+        reject(new Error(`"${file.name}" has invalid image dimensions.`));
+        return;
+      }
       resolve({
         width: img.naturalWidth,
         height: img.naturalHeight,

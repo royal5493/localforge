@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img src="assets/logo.jpg" width="84" alt="LocalForge Logo" />
+
 # LocalForge
 
 **100% In-Browser, Zero-Upload File, Pipelines, Local AI & Plugin Studio**
@@ -156,10 +158,36 @@ npm install
 # 3. Start the local dev server
 npm run dev
 
-# 4. Build for production (with PWA offline service worker)
+# 4. Run automated unit tests
+npm test
+
+# 5. Build for production (with PWA offline service worker)
 npm run build
 npm run preview
 ```
+
+<details>
+<summary><strong>👋 New to GitHub? Simple 2-Minute Setup Guide (No Experience Needed)</strong></summary>
+
+<br />
+
+Never used GitHub or a command line before? No problem — follow these 5 plain-English steps to run LocalForge safely on your own computer:
+
+1. **Install Node.js (one-time setup):**
+   - Go to [nodejs.org](https://nodejs.org/) and click the big green **"LTS"** button to download and install it (just click *Next* through the installer).
+2. **Download LocalForge:**
+   - Scroll to the top of this GitHub page, click the green **`<> Code`** button, and choose **Download ZIP**.
+   - Double-click the downloaded ZIP file and extract/unzip it to a folder (for example, your Desktop or Documents folder).
+3. **Open a Terminal in that folder:**
+   - **Windows:** Open the unzipped `localforge` folder, click the address bar at the top, type `cmd`, and press **Enter**.
+   - **Mac:** Right-click the unzipped `localforge` folder and choose **New Terminal at Folder**.
+4. **Install & start LocalForge:**
+   - Type `npm install` and press **Enter** (wait ~30 seconds while it downloads the offline libraries).
+   - Type `npm run dev` and press **Enter**.
+5. **Open in your browser:**
+   - You will see a local address like `http://localhost:5173`. Copy and paste it into Chrome, Edge, Safari, or Firefox — you're ready to drop files! Everything stays 100% on your computer.
+
+</details>
 
 ### PWA & Offline Mode
 

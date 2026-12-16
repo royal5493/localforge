@@ -27,6 +27,12 @@ export function triggerDownload(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function isSvgFile(file: File): boolean {
+  return (
+    file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
+  );
+}
+
 export function isPdfFile(file: File): boolean {
   return (
     file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
@@ -99,7 +105,33 @@ export function formatDuration(seconds: number): string {
 }
 
 export function stripExtension(fileName: string): string {
-  return fileName.replace(/\.[^/.]+$/, '');
+  const lastDot = fileName.lastIndexOf('.');
+  return lastDot > 0 ? fileName.slice(0, lastDot) : fileName;
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand fallback
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 export function extensionForMime(mime: string): string {

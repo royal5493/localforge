@@ -128,6 +128,69 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
             <Sparkles className="h-3 w-3 text-sky-300" />
             Zero Account Needed
           </span>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-slate-400"
+            title="Copy any screenshot, image, or text and press Ctrl+V (or Cmd+V on Mac) anywhere on this page"
+          >
+            Tip: Press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">Ctrl+V</kbd> to paste
+          </span>
+        </div>
+      </div>
+
+      {/* Beginner-Friendly: How it works in 3 simple steps */}
+      <div className="glass-panel mt-6 w-full rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.04] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-white sm:text-base">
+            New here? How LocalForge works in 3 simple steps
+          </h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-200">
+            <Lock className="h-3 w-3 text-emerald-300" />
+            Your files never leave your computer
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/25 text-xs font-bold text-sky-200">
+                1
+              </span>
+              <span className="text-xs font-semibold text-white">
+                Drop any file
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Drag a file into the box above — or click the box to pick a file
+              from your computer.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-500/25 text-xs font-bold text-purple-200">
+                2
+              </span>
+              <span className="text-xs font-semibold text-white">
+                Edit or convert
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Combine PDFs, shrink photos, edit spreadsheets, or pull text out
+              of pictures — no sign-up needed.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-xs font-bold text-emerald-200">
+                3
+              </span>
+              <span className="text-xs font-semibold text-white">
+                Click Download
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Save your finished file straight to your Downloads folder. Nothing
+              is ever uploaded to the internet.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -193,21 +256,33 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
               Browser Local AI Studio
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              In-browser Tesseract WASM OCR for images &amp; PDFs plus an
-              instant offline Canvas Smart Background Remover with feathering.
+              <span
+                className="underline decoration-dotted underline-offset-2"
+                title="OCR (Optical Character Recognition) reads text inside photos or scanned PDFs so you can copy and edit it."
+              >
+                OCR (Read Text from Images &amp; PDFs)
+              </span>{' '}
+              plus an instant offline Background Remover for clean transparent
+              cutouts.
             </p>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
-            {['WASM OCR', 'PDF → Text', 'BG Remover', '0 API Calls'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
-                >
-                  {tag}
-                </span>
-              )
-            )}
+            {(
+              [
+                ['WASM OCR', 'Reads text from photos & scanned PDFs right on your computer'],
+                ['PDF → Text', 'Turn scanned PDF pages into editable text'],
+                ['BG Remover', 'Erase photo backgrounds into transparent PNGs'],
+                ['0 API Calls', 'Runs offline without sending images to any AI server'],
+              ] as const
+            ).map(([tag, tip]) => (
+              <span
+                key={tag}
+                title={tip}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
         </button>
 
@@ -232,21 +307,33 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
               Open Plugin Studio
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Extensible TypeScript Plugin SDK shipping with SVG Optimizer, Web
-              Crypto File Hash/Base64 Inspector, and Offline QR Generator.
+              Handy extra tools: shrink SVG graphics, check{' '}
+              <span
+                className="underline decoration-dotted underline-offset-2"
+                title="SHA-256 is a unique digital fingerprint for a file — useful to verify a download wasn't altered."
+              >
+                SHA-256 file fingerprints
+              </span>
+              , and create scannable QR codes offline.
             </p>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
-            {['SVG Optimizer', 'SHA-256 / Base64', 'Offline QR', 'SDK'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
-                >
-                  {tag}
-                </span>
-              )
-            )}
+            {(
+              [
+                ['SVG Optimizer', 'Shrinks vector graphics by removing hidden editor bloat'],
+                ['SHA-256 / Base64', 'Digital file fingerprint to verify integrity & encode data'],
+                ['Offline QR', 'Create scannable QR codes without internet'],
+                ['SDK', 'Developers can add custom local tools in 1 file'],
+              ] as const
+            ).map(([tag, tip]) => (
+              <span
+                key={tag}
+                title={tip}
+                className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
         </button>
       </div>
@@ -270,21 +357,31 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
               Merge, split, rotate &amp; delete pages, watermark, compress,
-              convert images to PDF, and permanently redact sensitive areas at
-              pixel level.
+              convert images to PDF, and permanently black out sensitive info
+              with{' '}
+              <span
+                className="underline decoration-dotted underline-offset-2"
+                title="Pixel-Level Redaction converts the page to pixels and burns solid black boxes over private info so nobody can copy or uncover the hidden text."
+              >
+                Pixel-Level Redaction
+              </span>
+              .
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {[
-              'Merge',
-              'Split',
-              'Rotate',
-              'Watermark',
-              'Compress',
-              'Pixel Redact',
-            ].map((tag) => (
+            {(
+              [
+                ['Merge', 'Combine multiple PDFs into one file'],
+                ['Split', 'Pull out only the pages you need'],
+                ['Rotate', 'Fix upside-down or sideways pages'],
+                ['Watermark', 'Stamp text like CONFIDENTIAL across pages'],
+                ['Compress', 'Make PDF file sizes smaller'],
+                ['Pixel Redact', 'Permanently black out private text so it cannot be copied or recovered'],
+              ] as const
+            ).map(([tag, tip]) => (
               <span
                 key={tag}
+                title={tip}
                 className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
               >
                 {tag}
@@ -310,20 +407,29 @@ export function DropZone({ onFilesDropped, onSelectMode }: DropZoneProps) {
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
               Convert between PNG, JPEG &amp; WebP, resize with aspect-ratio
-              lock, tune quality with live before/after savings, auto-strip
-              EXIF, and export batch ZIPs.
+              lock, tune quality with live before/after savings, auto-strip{' '}
+              <span
+                className="underline decoration-dotted underline-offset-2"
+                title="EXIF metadata is hidden info stored inside photos, like your GPS location, date taken, and camera model. LocalForge removes it automatically."
+              >
+                EXIF metadata
+              </span>
+              , and export batch ZIPs.
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {[
-              'PNG / JPG / WebP',
-              'Resize',
-              'Quality %',
-              'Strip EXIF',
-              'Batch ZIP',
-            ].map((tag) => (
+            {(
+              [
+                ['PNG / JPG / WebP', 'Convert photos to smaller or more compatible formats'],
+                ['Resize', 'Change image width and height without stretching'],
+                ['Quality %', 'Shrink file size while previewing savings'],
+                ['Strip EXIF', 'Automatically removes hidden GPS location & camera info from photos'],
+                ['Batch ZIP', 'Download all converted images in one ZIP folder'],
+              ] as const
+            ).map(([tag, tip]) => (
               <span
                 key={tag}
+                title={tip}
                 className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
               >
                 {tag}

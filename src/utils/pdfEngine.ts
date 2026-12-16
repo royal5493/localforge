@@ -9,15 +9,29 @@ import type {
 import { stripExtension, uid } from './format';
 
 export async function inspectPdfFile(file: File): Promise<PdfFileItem> {
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be opened as a PDF.`);
+  }
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
-  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  let doc: PDFDocument;
+  try {
+    doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  } catch {
+    throw new Error(
+      `"${file.name}" appears to be corrupted or is not a valid PDF document.`
+    );
+  }
+  const pageCount = doc.getPageCount();
+  if (pageCount === 0) {
+    throw new Error(`"${file.name}" contains 0 pages.`);
+  }
   return {
     id: uid(),
     file,
     name: file.name,
     size: file.size,
-    pageCount: doc.getPageCount(),
+    pageCount,
     bytes,
   };
 }
@@ -63,6 +77,9 @@ export async function renderPdfThumbnails(
 }
 
 export function parsePageRanges(rangeStr: string, totalPages: number): number[] {
+  if (!Number.isInteger(totalPages) || totalPages < 1) {
+    throw new Error('PDF has no pages to extract.');
+  }
   const trimmed = rangeStr.trim();
   if (!trimmed) {
     throw new Error('Enter at least one page number or range (e.g. 1-3, 5).');
@@ -71,15 +88,25 @@ export function parsePageRanges(rangeStr: string, totalPages: number): number[] 
   const indices: number[] = [];
   const seen = new Set<number>();
   const parts = trimmed.split(',');
+  const digitsOnly = /^\d+$/;
 
   for (const rawPart of parts) {
     const part = rawPart.trim();
     if (!part) continue;
 
     if (part.includes('-')) {
-      const [startStr, endStr] = part.split('-').map((s) => s.trim());
-      const start = Number(startStr);
-      const end = Number(endStr);
+      const segments = part.split('-').map((s) => s.trim());
+      if (
+        segments.length !== 2 ||
+        !digitsOnly.test(segments[0]) ||
+        !digitsOnly.test(segments[1])
+      ) {
+        throw new Error(
+          `Invalid range "${part}". Use "start-end" with pages from 1 to ${totalPages}.`
+        );
+      }
+      const start = Number(segments[0]);
+      const end = Number(segments[1]);
       if (
         !Number.isInteger(start) ||
         !Number.isInteger(end) ||
@@ -101,6 +128,11 @@ export function parsePageRanges(rangeStr: string, totalPages: number): number[] 
         }
       }
     } else {
+      if (!digitsOnly.test(part)) {
+        throw new Error(
+          `Invalid page "${part}". Valid pages are 1 to ${totalPages}.`
+        );
+      }
       const page = Number(part);
       if (!Number.isInteger(page) || page < 1 || page > totalPages) {
         throw new Error(
